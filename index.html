@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trader.id</title>
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#050A0E"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Trader.id">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#070C10;--cd:#0F171D;--bd:#1B262E;--tx:#EEF2F4;--mu:#8795A0;--g:#2BE37A;--r:#FF5C6C}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;
+padding:calc(env(safe-area-inset-top) + 12px) 14px calc(84px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}header img{width:38px;height:38px;border-radius:10px}
+header b{font-size:18px}header small{display:block;color:var(--mu);font-size:11px}
+h2{font-size:20px;margin:6px 0 12px}h3{font-size:15px;margin:18px 0 8px}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.h span{color:var(--mu);font-size:12px;text-align:right}
+.h b{font-size:17px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.g3 i{display:block;font-style:normal;color:var(--mu);font-size:11px}.g3 b{font-size:16px}
+.red{color:var(--r)}.grn{color:var(--g)}
+.bar{height:6px;background:var(--bd);border-radius:6px;overflow:hidden}.bar div{height:100%;background:var(--g)}
+.pr{font-size:12px;color:var(--mu);margin:5px 0 10px}.pr b{color:var(--g)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.tags span{background:#16222a;border-radius:20px;padding:3px 10px;font-size:11px;color:#c6d2d9}
+small,.mu{color:var(--mu);font-size:12px}
+.alert{background:#0f3321;color:var(--g);border-radius:10px;padding:7px 10px;margin:8px 0;font-size:13px}
+.warn{background:#3a1a1f;color:var(--r)}
+details{margin-top:8px}summary{color:var(--mu);font-size:12px}
+.btn{width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:600;background:var(--g);color:#031109;margin:8px 0}
+.btn.s{background:#16222a;color:var(--tx)}.btn.d{background:#3a1a1f;color:var(--r)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+input,select{width:100%;background:var(--cd);color:var(--tx);border:1px solid var(--bd);border-radius:12px;padding:12px;font-size:15px;margin:4px 0}
+.m2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.m2 div{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px}.m2 i{display:block;font-style:normal;color:var(--mu);font-size:11px}.m2 b{font-size:16px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left}
+.tabs{display:flex;gap:8px;margin:8px 0}.tabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--bd);background:var(--cd);color:var(--mu)}.tabs .on{color:var(--g);border-color:var(--g)}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#050A0E;border-top:1px solid var(--bd);padding:6px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:var(--mu);font-size:10.5px;padding:4px 0}nav button span{display:block;font-size:20px}
+nav .on{color:var(--g)}
+.load{text-align:center;color:var(--mu);padding:40px 0}
+</style></head><body>
+<header><img src="/logo.png" alt=""><div><b>Trader.id</b><small>Simulasi &amp; edukasi, bukan saran investasi</small></div></header>
+<main id="v"></main>
+<nav id="nav"></nav>
+<script>
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
+const $=s=>document.querySelector(s);
+let S=Object.assign({cash:0,pos:[],skips:[],screen:null,custom:[]},JSON.parse(localStorage.getItem('tid')||'{}'));
+const save=()=>localStorage.setItem('tid',JSON.stringify(S));
+const n0=x=>Math.round(x).toLocaleString('id-ID'),rp=x=>'Rp '+n0(x);
+const api=async u=>{const r=await fetch(u);if(!r.ok){let m='Gagal mengambil data';try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}return r.json()};
+const N={Bullish:3,Sideways:4,Bearish:5},INV={Bullish:1,Sideways:.8,Bearish:.6};
+const TABS=[['screen','🔍','Screening'],['risk','🛡️','Risiko'],['plan','📝','Plan'],['sector','🏢','Sektor'],['port','💼','Portofolio']];
+let tab='screen',mode='Swing',fj='Semua',picks=[],plan=null,stocks=null,by='sektor',ht='a',L={};
+$('#nav').innerHTML=TABS.map(t=>`<button data-t="${t[0]}" onclick="go('${t[0]}')"><span>${t[1]}</span>${t[2]}</button>`).join('');
+const go=t=>{tab=t;render()};
+const err=e=>`<div class="alert warn">${e.message}</div>`;
+const card=(r,x='')=>`<div class=card><div class=h><b>${r.kode}</b><span>${r.nama}</span></div>
+<div class=g3><div><i>Entry</i><b>${n0(r.entry)}</b></div><div><i>Stop loss</i><b class=red>${n0(r.sl)}</b></div><div><i>Take profit</i><b class=grn>${n0(r.tp)}</b></div></div>
+<div class=bar><div style="width:${r.prob}%"></div></div><div class=pr>Probabilitas naik <b>${r.prob}%</b></div>
+<div class=tags><span>${r.jenis}</span><span>${r.sektor}</span><span>RR 1:${r.rr}</span></div>
+<small>Time frame: ${r.tf}<br>Area entry: ${r.poi} · Harga ${n0(r.last)}</small>
+${Math.abs(r.last-r.entry)/r.entry<=.01?'<div class=alert>🔔 Harga sudah di area entry</div>':''}${x}
+<details><summary>Alasan skor</summary><small>${r.alasan}</small></details></div>`;
+const modeSel=()=>`<select onchange="mode=this.value">${['Harian','Swing','Investasi'].map(m=>`<option ${m==mode?'selected':''}>${m}</option>`).join('')}</select>`;
+const loading=m=>{$('#v').innerHTML=`<div class=load>${m}</div>`};
+function alloc(rows,cash,st){if(!rows.length)return[];const T=rows.reduce((a,r)=>a+r.prob,0);let w=rows.map(r=>r.prob/T);
+for(let k=0;k<3;k++){w=w.map(x=>Math.min(x,.4));const s=w.reduce((a,b)=>a+b,0);w=w.map(x=>x/s)}
+return rows.map((r,i)=>{const lot=Math.floor(cash*INV[st]*w[i]/(r.entry*100)),cost=lot*100*r.entry;
+return{...r,lot,cost,alloc:+(cost/cash*100).toFixed(1),risk:lot*100*(r.entry-r.sl)}})}
+const views={
+async screen(){const s=S.screen;let h=`<h2>Screening</h2>${modeSel()}<button class=btn onclick="runScreen()">Jalankan screening</button>`;
+if(!s)return h+'<p class=mu>Belum ada hasil. Tekan tombol di atas.</p>';
+const js=[...new Set(s.rows.map(r=>r.jenis))];
+h+=`<p class=mu>${s.mode} · ${s.time} · IHSG ${s.state} · ${s.rows.length} saham lolos filter</p>
+<select onchange="fj=this.value;render()"><option>Semua</option>${js.map(j=>`<option ${j==fj?'selected':''}>${j}</option>`).join('')}</select>`;
+return h+s.rows.filter(r=>fj=='Semua'||r.jenis==fj).slice(0,30).map(r=>card(r)).join('')},
+async risk(){const s=S.screen,H='<h2>Manajemen Risiko</h2>';if(!s)return H+'<p class=mu>Jalankan Screening dulu.</p>';
+const st=s.state;let h=H+`<p class=mu>IHSG <b>${st}</b> · Kas ${rp(S.cash)} · Saran ${N[st]} saham</p>`;
+if(S.cash<=0)return h+'<div class="alert warn">Tambahkan saldo dulu di menu Portofolio.</div>';
+const today=new Date().toISOString().slice(0,10),sk=new Set(S.skips.filter(x=>x.time.slice(0,10)==today).map(x=>x.kode)),
+held=new Set(S.pos.filter(p=>p.status=='open').map(p=>p.kode));
+const cu=[];for(const c of S.custom){try{cu.push(await api(`/api/plan?code=${c}&mode=${s.mode}`))}catch(e){}}
+const cc=new Set(cu.map(r=>r.kode)),pool=[...cu,...s.rows.filter(r=>!cc.has(r.kode))].filter(r=>!held.has(r.kode)&&!sk.has(r.kode));
+picks=alloc(pool.slice(0,N[st]),S.cash,st);
+h+=picks.map((r,i)=>card(r,`<p><b>Alokasi ${r.alloc}% · ${r.lot} lot</b><br><small>Modal ${rp(r.cost)} · risiko maks ${rp(r.risk)}</small></p>
+<div class=row><button class=btn ${r.lot<1?'disabled style="opacity:.4"':''} onclick="take(${i})">Ambil posisi</button><button class="btn s" onclick="skip(${i})">Skip posisi</button></div>`)).join('');
+return h+`<h3>Pilih saham sendiri</h3><input id=cc placeholder="Kode saham, contoh GOTO"><button class="btn s" onclick="addCustom()">Tambahkan</button>
+${S.custom.map(c=>`<button class="btn d" onclick="delCustom('${c}')">Hapus ${c}</button>`).join('')}`},
+async plan(){return `<h2>Trading Plan</h2><input id=pc placeholder="Kode saham, contoh BBCA" autocapitalize=characters>${modeSel()}
+<button class=btn onclick="getPlan()">Buat trading plan</button><div id=pr>${plan?(plan.err?err({message:plan.err}):card(plan)):''}</div>`},
+async sector(){if(!stocks){try{stocks=await api('/api/stocks')}catch(e){return '<h2>Sektor &amp; Group</h2>'+err(e)}}
+return `<h2>Sektor &amp; Group</h2><select onchange="by=this.value;render()"><option value=sektor ${by=='sektor'?'selected':''}>Per sektor</option><option value=group ${by=='group'?'selected':''}>Per group konglomerat</option></select>
+<input id=q placeholder="🔎 Cari kode, nama, sektor, group" oninput="drawSec()"><div id=sl></div>`},
+async port(){const op=S.pos.filter(p=>p.status=='open');L={};
+if(op.length){try{L=await api('/api/last?codes='+[...new Set(op.map(p=>p.kode))].join(','))}catch(e){}}
+const lp=p=>L[p.kode]??p.entry,inv=op.reduce((a,p)=>a+p.entry*p.lot*100,0),fl=op.reduce((a,p)=>a+(lp(p)-p.entry)*p.lot*100,0),
+re=S.pos.filter(p=>p.status=='closed').reduce((a,p)=>a+(p.pnl||0),0);
+const c=x=>x>=0?'grn':'red';
+let h=`<h2>Portofolio</h2><div class=m2><div><i>Saldo real</i><b>${rp(S.cash+inv)}</b></div><div><i>Floating P/L</i><b class=${c(fl)}>${rp(fl)}</b></div>
+<div><i>Kas tersedia</i><b>${rp(S.cash)}</b></div><div><i>P/L terealisasi</i><b class=${c(re)}>${rp(re)}</b></div></div>
+<input id=amt type=number inputmode=numeric placeholder="Jumlah (Rp)"><div class=row><button class=btn onclick="cashOp(1)">Tambah saldo</button><button class="btn s" onclick="cashOp(-1)">Withdraw</button></div>
+<h3>Posisi terbuka</h3>`;
+if(!op.length)h+='<p class=mu>Belum ada posisi.</p>';
+h+=op.map(p=>{const l=lp(p),pl=(l-p.entry)*p.lot*100;return `<div class=card><div class=h><b>${p.kode}</b><span>${p.lot} lot · ${p.jenis}</span></div>
+<small>Entry ${n0(p.entry)} · Sekarang ${n0(l)} · SL ${n0(p.sl)} · TP ${n0(p.tp)}</small><p><b class=${c(pl)}>${rp(pl)}</b></p>
+${l<=p.sl*1.015?'<div class="alert warn">⚠️ Dekat / menyentuh stop loss</div>':''}${l>=p.tp*.985?'<div class=alert>🎯 Dekat / menyentuh take profit</div>':''}
+<button class="btn s" onclick="closeP(${p.id},${l})">Tutup posisi</button></div>`}).join('');
+if(op.length)h+='<button class="btn s" onclick="checkSLTP()">Cek SL/TP otomatis</button>';
+h+=`<h3>Riwayat</h3><div class=tabs><button class="${ht=='a'?'on':''}" onclick="ht='a';render()">Terambil</button><button class="${ht=='b'?'on':''}" onclick="ht='b';render()">Terskip</button></div>`;
+const rows=ht=='a'?S.pos.slice().reverse().map(p=>`<tr><td>${p.time.slice(0,10)}</td><td>${p.kode}</td><td>${p.lot}</td><td>${n0(p.entry)}</td><td>${p.status=='open'?'Open':(p.pnl>=0?'+':'')+n0(p.pnl)+' ('+p.why+')'}</td></tr>`):
+S.skips.slice().reverse().map(p=>`<tr><td>${p.time.slice(0,10)}</td><td>${p.kode}</td><td>${p.jenis}</td><td>${n0(p.entry)}</td><td>${p.prob}%</td></tr>`);
+return h+(rows.length?`<table>${rows.join('')}</table>`:'<p class=mu>Kosong.</p>')}};
+async function render(){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
+loading('Memuat…');try{$('#v').innerHTML=await views[tab]()}catch(e){$('#v').innerHTML=err(e)}if(tab=='sector')drawSec();window.scrollTo(0,0)}
+async function runScreen(){loading('Memindai semua saham… pertama kali bisa 1–2 menit');
+try{const r=await api('/api/screen?mode='+mode);S.screen={...r,time:new Date().toLocaleString('id-ID')};save();fj='Semua'}catch(e){alert(e.message)}render()}
+function take(i){const r=picks[i];if(r.lot<1||r.cost>S.cash)return alert('Kas tidak cukup');S.cash-=r.cost;
+S.pos.push({id:Date.now(),kode:r.kode,entry:r.entry,sl:r.sl,tp:r.tp,lot:r.lot,jenis:r.jenis,sektor:r.sektor,prob:r.prob,time:new Date().toISOString(),status:'open'});save();render()}
+function skip(i){const r=picks[i];S.skips.push({kode:r.kode,entry:r.entry,sl:r.sl,tp:r.tp,jenis:r.jenis,prob:r.prob,time:new Date().toISOString()});save();render()}
+async function addCustom(){const c=$('#cc').value.toUpperCase().trim();if(!c)return;
+try{await api(`/api/plan?code=${c}&mode=${S.screen.mode}`);if(!S.custom.includes(c))S.custom.push(c);save();render()}catch(e){alert(e.message)}}
+function delCustom(c){S.custom=S.custom.filter(x=>x!=c);save();render()}
+async function getPlan(){const c=$('#pc').value.toUpperCase().trim();if(!c)return;$('#pr').innerHTML='<div class=load>Menganalisa…</div>';
+try{plan=await api(`/api/plan?code=${c}&mode=${mode}`)}catch(e){plan={err:e.message}}
+$('#pr').innerHTML=plan.err?err({message:plan.err}):card(plan)}
+function drawSec(){const q=($('#q')?.value||'').toLowerCase(),g={};
+stocks.filter(s=>!q||(s.kode+s.nama+s.sektor+s.group).toLowerCase().includes(q)).forEach(s=>(g[s[by]]=g[s[by]]||[]).push(s));
+$('#sl').innerHTML=Object.keys(g).sort().map(k=>`<details class=card ${q?'open':''}><summary><b>${k}</b> <small>(${g[k].length})</small></summary><table>${g[k].map(s=>
+`<tr><td><b>${s.kode}</b><br><small>${s.nama}</small></td><td>${s.harga?n0(s.harga):'-'}</td><td class=${s.chg>=0?'grn':'red'}>${s.chg==null?'':(s.chg>=0?'+':'')+s.chg.toFixed(2)+'%'}</td></tr>`).join('')}</table></details>`).join('')||'<p class=mu>Tidak ditemukan.</p>'}
+function cashOp(d){const a=+$('#amt').value;if(!(a>0))return;if(d<0&&a>S.cash)return alert('Kas tidak cukup');S.cash+=d*a;save();render()}
+function closeP(id,price,why='manual'){const p=S.pos.find(x=>x.id==id);p.pnl=(price-p.entry)*p.lot*100;S.cash+=price*p.lot*100;Object.assign(p,{status:'closed',exit:price,why});save();render()}
+function checkSLTP(){S.pos.filter(p=>p.status=='open').forEach(p=>{const l=L[p.kode];if(l==null)return;
+if(l<=p.sl){p.pnl=(p.sl-p.entry)*p.lot*100;S.cash+=p.sl*p.lot*100;Object.assign(p,{status:'closed',exit:p.sl,why:'SL'})}
+else if(l>=p.tp){p.pnl=(p.tp-p.entry)*p.lot*100;S.cash+=p.tp*p.lot*100;Object.assign(p,{status:'closed',exit:p.tp,why:'TP'})}});save();render()}
+render();
+</script></body></html>
